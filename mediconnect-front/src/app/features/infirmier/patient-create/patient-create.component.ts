@@ -1,7 +1,7 @@
 import { Component, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { PatientService } from '../../../services/patient.service';
 
 @Component({
@@ -9,7 +9,7 @@ import { PatientService } from '../../../services/patient.service';
   standalone: true,
   imports: [CommonModule, ReactiveFormsModule],
   template: `
-    <h2>Nouvelle fiche patient</h2>
+    <h2>{{ editingId() ? 'Modifier la fiche patient' : 'Nouvelle fiche patient' }}</h2>
     <form [formGroup]="form" (ngSubmit)="submit()">
       <input formControlName="nom" placeholder="Nom" />
       <input formControlName="prenom" placeholder="Prénom" />
@@ -28,7 +28,7 @@ import { PatientService } from '../../../services/patient.service';
       <p class="message info" *ngIf="message() && messageType() === 'info'">{{ message() }}</p>
 
       <button type="submit" [disabled]="form.invalid || loading()">
-        {{ loading() ? 'Création...' : 'Créer la fiche et continuer' }}
+        {{ loading() ? (editingId() ? 'Enregistrement...' : 'Création...') : (editingId() ? 'Enregistrer les modifications' : 'Créer la fiche et continuer') }}
       </button>
     </form>
   `,
@@ -38,11 +38,13 @@ export class PatientCreateComponent {
   private fb = inject(FormBuilder);
   private patientService = inject(PatientService);
   private router = inject(Router);
+  private route = inject(ActivatedRoute);
 
   loading = signal(false);
   erreur = signal('');
   message = signal('');
   messageType = signal<'success' | 'error' | 'info'>('info');
+  editingId = signal<number | null>(null);
 
   form = this.fb.group({
     nom: ['', Validators.required],
@@ -55,13 +57,49 @@ export class PatientCreateComponent {
     groupeSanguin: ['']
   });
 
+  constructor() {
+    const id = this.route.snapshot.paramMap.get('id');
+    if (id) {
+      this.editingId.set(Number(id));
+      this.patientService.getById(Number(id)).subscribe(p => {
+        this.form.patchValue({
+          nom: p.nom,
+          prenom: p.prenom,
+          dateNaissance: (p.dateNaissance || '').toString().substring(0, 10),
+          sexe: p.sexe,
+          contact: p.contact,
+          allergies: p.allergies || '',
+          antecedents: p.antecedents || '',
+          groupeSanguin: p.groupeSanguin || ''
+        });
+      });
+    }
+  }
+
   submit() {
     if (this.form.invalid) return;
 
     this.loading.set(true);
     this.erreur.set('');
-    this.message.set('Création du patient en cours...');
+    this.message.set(this.editingId() ? 'Enregistrement du patient en cours...' : 'Création du patient en cours...');
     this.messageType.set('info');
+
+    if (this.editingId()) {
+      this.patientService.update(this.editingId()!, this.form.value as any).subscribe({
+        next: () => {
+          this.loading.set(false);
+          this.message.set('Fiche patient modifiée avec succès.');
+          this.messageType.set('success');
+          this.router.navigate(['/infirmier/historique']);
+        },
+        error: () => {
+          this.loading.set(false);
+          this.message.set('Erreur lors de la modification du patient.');
+          this.messageType.set('error');
+        }
+      });
+      return;
+    }
 
     this.patientService.create(this.form.value as any).subscribe({
       next: (patient) => {

@@ -11,6 +11,10 @@ export const MEDECIN_ROUTES: Routes = [
     loadComponent: () => import('./mes-patients/mes-patients.component').then(m => m.MesPatientsComponent)
   },
   {
+    path: 'mot-de-passe',
+    loadComponent: () => import('./change-password/change-password.component').then(m => m.ChangePasswordComponent)
+  },
+  {
     path: 'patient/:id',
     loadComponent: () => import('./patient-detail-medecin/patient-detail-medecin.component').then(m => m.PatientDetailMedecinComponent)
   },

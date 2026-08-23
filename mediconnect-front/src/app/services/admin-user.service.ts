@@ -39,6 +39,10 @@ export class AdminUserService {
     return this.http.get<void>(`${this.base}/user-enable-true/${publicId}`);
   }
 
+  updatePassword(publicId: string, payload: { currentPassword: string; newPassword: string }): Observable<UserDTO> {
+    return this.http.put<UserDTO>(`${this.base}/users/change_password/${publicId}`, payload);
+  }
+
   getAllHistory(): Observable<HistoryReponse[]> {
     return this.http.get<HistoryReponse[]>(`${this.base}/history`);
   }

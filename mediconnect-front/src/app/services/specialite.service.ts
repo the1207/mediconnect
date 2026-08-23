@@ -9,16 +9,16 @@ export class SpecialiteService {
   private http = inject(HttpClient);
   private base = `${environment.apiUrl}/specialite`;
 
-  create(nom: string): Observable<Specialite> {
-    return this.http.post<Specialite>(`${this.base}/create`, { nom });
+  create(nom: string, description?: string): Observable<Specialite> {
+    return this.http.post<Specialite>(`${this.base}/create`, { nom, description });
   }
 
   getAll(): Observable<Specialite[]> {
     return this.http.get<Specialite[]>(`${this.base}/getAll`);
   }
 
-  update(id: number, nom: string): Observable<Specialite> {
-    return this.http.put<Specialite>(`${this.base}/update/${id}`, { nom });
+  update(id: number, nom: string, description?: string): Observable<Specialite> {
+    return this.http.put<Specialite>(`${this.base}/update/${id}`, { nom, description });
   }
 
   delete(id: number): Observable<void> {

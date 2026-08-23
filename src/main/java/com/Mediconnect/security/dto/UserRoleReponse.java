@@ -1,9 +1,9 @@
 package com.Mediconnect.security.dto;
 
-import lombok.Builder;
-
 import java.time.LocalDateTime;
 import java.util.UUID;
+
+import lombok.Builder;
 
 @Builder
 public class UserRoleReponse {
@@ -14,11 +14,13 @@ public class UserRoleReponse {
     private boolean enable;
     private String roles;
     private UUID publicId;
+    private String contact;
+    private String address;
 
     public UserRoleReponse() {
     }
 
-    public UserRoleReponse(Long id, String fullName, String username, LocalDateTime createDate, boolean enable, String roles, UUID publicId) {
+    public UserRoleReponse(Long id, String fullName, String username, LocalDateTime createDate, boolean enable, String roles, UUID publicId, String contact, String address) {
         this.id = id;
         this.fullName = fullName;
         this.username = username;
@@ -26,6 +28,8 @@ public class UserRoleReponse {
         this.enable = enable;
         this.roles = roles;
         this.publicId = publicId;
+        this.contact = contact;
+        this.address = address;
     }
 
     public Long getId() {
@@ -82,5 +86,21 @@ public class UserRoleReponse {
 
     public void setPublicId(UUID publicId) {
         this.publicId = publicId;
+    }
+
+    public String getContact() {
+        return contact;
+    }
+
+    public void setContact(String contact) {
+        this.contact = contact;
+    }
+
+    public String getAddress() {
+        return address;
+    }
+
+    public void setAddress(String address) {
+        this.address = address;
     }
 }

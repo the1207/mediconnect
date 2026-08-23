@@ -1,8 +1,8 @@
 package com.Mediconnect.security.dto;
 
-import lombok.Builder;
-
 import java.util.UUID;
+
+import lombok.Builder;
 
 @Builder
 public class UserDTO {
@@ -14,12 +14,14 @@ public class UserDTO {
     private boolean enable;
     private UUID publicId;
     private Long medecinId;
+    private String contact;
+    private String address;
 
     public UserDTO() {
     }
 
     public UserDTO(String fullName, String username, String password, String roles, boolean enable,
-                   UUID publicId, Long medecinId) {
+                   UUID publicId, Long medecinId, String contact, String address) {
         this.fullName = fullName;
         this.username = username;
         this.password = password;
@@ -27,6 +29,8 @@ public class UserDTO {
         this.enable = enable;
         this.publicId = publicId;
         this.medecinId = medecinId;
+        this.contact = contact;
+        this.address = address;
     }
 
     public String getFullName() {
@@ -83,5 +87,21 @@ public class UserDTO {
 
     public void setMedecinId(Long medecinId) {
         this.medecinId = medecinId;
+    }
+
+    public String getContact() {
+        return contact;
+    }
+
+    public void setContact(String contact) {
+        this.contact = contact;
+    }
+
+    public String getAddress() {
+        return address;
+    }
+
+    public void setAddress(String address) {
+        this.address = address;
     }
 }

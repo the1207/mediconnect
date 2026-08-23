@@ -1,12 +1,21 @@
 package com.Mediconnect.security.model;
 
-import com.Mediconnect.Entities.Medecin;
-import io.swagger.v3.oas.annotations.media.Schema;
-import jakarta.persistence.*;
-import org.hibernate.annotations.UuidGenerator;
-
 import java.io.Serializable;
 import java.util.UUID;
+
+import org.hibernate.annotations.UuidGenerator;
+
+import com.Mediconnect.Entities.Medecin;
+
+import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
 
 @Entity
 @Table(name = "users")
@@ -36,6 +45,12 @@ public class User extends BaseEntity implements Serializable {
 
     @Column(name = "roles", nullable = false)
     private String roles;
+
+    @Column(name = "contact")
+    private String contact;
+
+    @Column(name = "address")
+    private String address;
 
     @ManyToOne
     @JoinColumn(name = "medecin_id")
@@ -98,6 +113,22 @@ public class User extends BaseEntity implements Serializable {
 
     public void setRoles(String roles) {
         this.roles = roles;
+    }
+
+    public String getContact() {
+        return contact;
+    }
+
+    public void setContact(String contact) {
+        this.contact = contact;
+    }
+
+    public String getAddress() {
+        return address;
+    }
+
+    public void setAddress(String address) {
+        this.address = address;
     }
 
     public Medecin getMedecin() {

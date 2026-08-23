@@ -1,18 +1,16 @@
 import { Component, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
-import { FormFieldComponent } from '../../../shared/components/form-field/form-field.component';
 import { DisponibiliteService } from '../../../services/disponibilite.service';
 import { AuthService } from '../../../services/auth.service';
 import { Disponibilite } from '../../../models/mediconnect.models';
-import { ActionButtonComponent } from '../../../shared/components/ui/action-button/action-button.component';
-import { forkJoin, of } from 'rxjs';
+import { of } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 
 @Component({
   selector: 'app-disponibilite-medecin',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, ActionButtonComponent, FormFieldComponent],
+  imports: [CommonModule, ReactiveFormsModule],
   template: `
     <section class="page-header">
       <div>
@@ -21,23 +19,15 @@ import { catchError } from 'rxjs/operators';
     </section>
 
     <section class="section-card form-card">
-      <h3>Ajouter un créneau</h3>
-      <form [formGroup]="form" (ngSubmit)="genererCreneaux()" class="form-grid">
-        <app-form-field label="Date" [required]="true" [control]="form.get('date')">
-          <input formControlName="date" type="date" />
-        </app-form-field>
-
-        <app-form-field label="De" [required]="true" [control]="form.get('heureDebut')">
-          <input formControlName="heureDebut" type="time" />
-        </app-form-field>
-
-        <app-form-field label="À" [required]="true" [control]="form.get('heureFin')">
-          <input formControlName="heureFin" type="time" />
-        </app-form-field>
-
+      <h3>{{ editingId !== null ? 'Modifier le créneau' : 'Ajouter un créneau' }}</h3>
+      <form [formGroup]="form" (ngSubmit)="soumettre()" class="form-grid">
+        <input formControlName="date" type="date" />
+        <input formControlName="heureDebut" type="time" />
+        <input formControlName="heureFin" type="time" />
         <button type="submit" [disabled]="form.invalid || loading()">
-          {{ loading() ? 'Ajout en cours...' : 'Ajouter la disponibilité' }}
+          {{ editingId !== null ? (loading() ? 'Enregistrement...' : 'Enregistrer') : (loading() ? 'Ajout en cours...' : 'Ajouter la disponibilité') }}
         </button>
+        <button *ngIf="editingId !== null" type="button" class="secondary" (click)="cancelEdit()">Annuler</button>
       </form>
       <div class="status-messages">
         <p class="erreur" *ngIf="erreur()">{{ erreur() }}</p>
@@ -56,11 +46,24 @@ import { catchError } from 'rxjs/operators';
             <p class="status-text">{{ c.actif === false ? 'Disponibilité désactivée' : (c.reservation ? 'Réservé' : 'Disponible') }}</p>
           </div>
           <div class="slot-actions">
+            <button type="button" class="mini" (click)="edit(c)">Modifier</button>
+            <button type="button" class="mini" (click)="toggleDetail(c)">Afficher</button>
             <button type="button" class="toggle-btn" [class.off]="c.actif === false" (click)="toggleActif(c)">
-              {{ c.actif === false ? 'Activer' : 'Désactiver' }}
+              {{ c.actif === false ? 'Gérer (Activer)' : 'Gérer (Désactiver)' }}
             </button>
-            <app-action-button *ngIf="!c.reservation" variant="delete" ariaLabel="Supprimer" (action)="supprimer(c.id)"></app-action-button>
+            <button *ngIf="!c.reservation" type="button" class="delete" (click)="supprimer(c.id)">Supprimer</button>
           </div>
+        </article>
+        <article *ngIf="detailOuvertId !== null" class="detail-panel">
+          <ng-container *ngFor="let c of creneaux()">
+            <div *ngIf="c.id === detailOuvertId">
+              <p><strong>Date :</strong> {{ c.dateCreneau | date:'dd/MM/yyyy' }}</p>
+              <p><strong>Horaire :</strong> {{ c.heureDebut }} → {{ c.heureFin }}</p>
+              <p><strong>État :</strong> {{ c.actif === false ? 'Désactivé' : 'Actif' }}</p>
+              <p><strong>Réservation :</strong> {{ c.reservation ? 'Oui' : 'Non' }}</p>
+              <button type="button" (click)="detailOuvertId = null">Fermer</button>
+            </div>
+          </ng-container>
         </article>
       </div>
     </section>
@@ -69,33 +72,31 @@ import { catchError } from 'rxjs/operators';
     :host { display: block; padding: 20px; font-family: Inter, system-ui, sans-serif; color: #111827; }
     .page-header { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 16px; align-items: center; margin-bottom: 24px; }
     .page-header h2 { margin: 0; font-size: 1.8rem; }
-    .page-header p { margin: 0; color: #64748b; }
-    .refresh { padding: 10px 16px; border: none; border-radius: 12px; background: #2563eb; color: white; cursor: pointer; }
     .section-card { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 20px; padding: 24px; margin-bottom: 24px; box-shadow: 0 18px 40px rgba(15, 23, 42, 0.06); }
     .form-card h3, .list-card h3 { margin-top: 0; font-size: 1.2rem; }
     .form-grid { display: grid; gap: 16px; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; }
-    .field-group { display: grid; gap: 8px; }
-    label { font-weight: 600; color: #334155; }
     input { width: 100%; padding: 12px 14px; border: 1px solid #cbd5e1; border-radius: 12px; background: #f8fafc; }
     button[type="submit"] { grid-column: span 3; padding: 14px 18px; border: none; border-radius: 14px; background: #2563eb; color: white; cursor: pointer; }
+    .secondary { grid-column: span 3; padding: 12px 16px; border: none; border-radius: 12px; background: #e2e8f0; color: #0f172a; cursor: pointer; }
     .status-messages { margin-top: 16px; }
     .erreur { color: #b91c1c; margin: 0; }
     .succes { color: #047857; margin: 0; }
     .slot-list { display: grid; gap: 14px; }
-    .slot-card { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 18px 20px; border: 1px solid #e2e8f0; border-radius: 18px; background: #f8fafc; }
+    .slot-card { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 18px 20px; border: 1px solid #e2e8f0; border-radius: 18px; background: #f8fafc; flex-wrap: wrap; }
     .slot-card.reserve { opacity: 0.9; background: #f1f5f9; }
     .slot-card.inactive { border-color: #fca5a5; background: #fff7ed; }
     .slot-card strong { display: block; margin-bottom: 6px; }
     .slot-card p { margin: 0; color: #475569; }
     .status-text { margin-top: 6px !important; font-weight: 600; }
-    .slot-actions { display: flex; align-items: center; gap: 12px; }
-    .chip { padding: 8px 12px; border-radius: 999px; font-weight: 700; color: #0f172a; background: #dbeafe; }
-    .chip.busy { background: #fed7aa; }
-    .toggle-btn { padding: 10px 14px; border: none; border-radius: 12px; background: #f59e0b; color: #111827; cursor: pointer; font-weight: 600; }
-    .toggle-btn.off { background: #dcfce7; color: #166534; }
-    .delete { padding: 10px 14px; border: none; border-radius: 12px; background: #dc2626; color: white; cursor: pointer; }
+    .slot-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .mini { padding: 8px 12px; border: none; border-radius: 10px; background: #e2e8f0; color: #0f172a; cursor: pointer; }
+    .toggle-btn { padding: 8px 14px; border: none; border-radius: 10px; background: #166534; color: white; cursor: pointer; font-weight: 600; }
+    .toggle-btn.off { background: #f59e0b; color: #111827; }
+    .delete { padding: 8px 12px; border: none; border-radius: 10px; background: #dc2626; color: white; cursor: pointer; }
+    .detail-panel { padding: 18px 20px; border: 1px solid #e2e8f0; border-radius: 18px; background: #eef2ff; }
+    .detail-panel button { margin-top: 10px; padding: 8px 14px; border: none; border-radius: 10px; background: #64748b; color: white; cursor: pointer; }
     .empty-state { padding: 20px; text-align: center; border: 1px dashed #cbd5e1; border-radius: 16px; color: #64748b; }
-    @media (max-width: 860px) { .form-grid { grid-template-columns: 1fr; } .slot-card { flex-direction: column; align-items: flex-start; } .slot-actions { width: 100%; justify-content: space-between; } }
+    @media (max-width: 860px) { .form-grid { grid-template-columns: 1fr; } button[type="submit"], .secondary { grid-column: span 1; } .slot-card { flex-direction: column; align-items: flex-start; } }
   `]
 })
 export class DisponibiliteMedecinComponent {
@@ -108,6 +109,8 @@ export class DisponibiliteMedecinComponent {
   erreur = signal('');
   succes = signal('');
   creneaux = signal<Disponibilite[]>([]);
+  editingId: number | null = null;
+  detailOuvertId: number | null = null;
 
   form = this.fb.group({
     date: ['', Validators.required],
@@ -131,7 +134,28 @@ export class DisponibiliteMedecinComponent {
     });
   }
 
-  genererCreneaux() {
+  edit(c: Disponibilite) {
+    this.editingId = c.id;
+    this.detailOuvertId = null;
+    this.form.patchValue({
+      date: c.dateCreneau,
+      heureDebut: c.heureDebut,
+      heureFin: c.heureFin
+    });
+  }
+
+  cancelEdit() {
+    this.editingId = null;
+    this.form.reset({ date: '', heureDebut: '07:00', heureFin: '10:00' });
+    this.erreur.set('');
+    this.succes.set('');
+  }
+
+  toggleDetail(c: Disponibilite) {
+    this.detailOuvertId = this.detailOuvertId === c.id ? null : c.id;
+  }
+
+  soumettre() {
     this.erreur.set('');
     this.succes.set('');
 
@@ -146,7 +170,6 @@ export class DisponibiliteMedecinComponent {
     }
 
     const { date, heureDebut, heureFin } = this.form.value;
-
     const [hD, mD] = heureDebut!.split(':').map(Number);
     const [hF, mF] = heureFin!.split(':').map(Number);
     const debutMinutes = hD * 60 + mD;
@@ -158,6 +181,27 @@ export class DisponibiliteMedecinComponent {
     }
 
     this.loading.set(true);
+
+    if (this.editingId !== null) {
+      this.disponibiliteService.update(this.editingId, {
+        dateCreneau: date!,
+        heureDebut: heureDebut!,
+        heureFin: heureFin!,
+        medecinId: this.medecinId!
+      }).pipe(catchError(() => of(null))).subscribe((result: Disponibilite | null) => {
+        this.loading.set(false);
+        if (!result) {
+          this.erreur.set('Impossible de modifier la disponibilité.');
+          return;
+        }
+        this.succes.set('Disponibilité modifiée avec succès.');
+        this.editingId = null;
+        this.cancelEdit();
+        this.charger();
+      });
+      return;
+    }
+
     this.disponibiliteService.create({
       dateCreneau: date!,
       heureDebut: heureDebut!,
@@ -207,11 +251,5 @@ export class DisponibiliteMedecinComponent {
         this.erreur.set('Impossible de modifier la disponibilité.');
       }
     });
-  }
-
-  private toHHmm(totalMinutes: number): string {
-    const h = Math.floor(totalMinutes / 60).toString().padStart(2, '0');
-    const m = (totalMinutes % 60).toString().padStart(2, '0');
-    return `${h}:${m}:00`;
   }
 }

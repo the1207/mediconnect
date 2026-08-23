@@ -11,6 +11,10 @@ export const INFIRMIER_ROUTES: Routes = [
     loadComponent: () => import('./patient-create/patient-create.component').then(m => m.PatientCreateComponent)
   },
   {
+    path: 'patient-edit/:id',
+    loadComponent: () => import('./patient-create/patient-create.component').then(m => m.PatientCreateComponent)
+  },
+  {
     path: 'constantes/:patientId',
     loadComponent: () => import('./constante-saisie/constante-saisie.component').then(m => m.ConstanteSaisieComponent)
   },

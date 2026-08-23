@@ -1,6 +1,7 @@
 export interface Specialite {
   id: number;
   nom: string;
+  description?: string;
 }
 
 export interface Medecin {
@@ -102,6 +103,8 @@ export interface UserRoleReponse {
   enable: boolean;
   roles: string;
   publicId: string;
+  contact?: string;
+  address?: string;
 }
 
 export interface UserDTO {
@@ -112,6 +115,8 @@ export interface UserDTO {
   enable: boolean;
   publicId?: string;
   medecinId?: number | null;
+  contact?: string;
+  address?: string;
 }
 
 export interface HistoryReponse {

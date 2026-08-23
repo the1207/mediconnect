@@ -33,6 +33,7 @@ public class SpecialiteImplementation implements SpecialiteService {
         Specialite specialite = specialiteRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Spécialité introuvable"));
         specialite.setNom(specialiteDtoRequest.nom());
+        specialite.setDescription(specialiteDtoRequest.description());
         Specialite updated = specialiteRepository.save(specialite);
         return specialiteMapper.toReponse(updated);
     }

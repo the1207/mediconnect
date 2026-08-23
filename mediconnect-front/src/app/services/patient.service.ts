@@ -17,6 +17,14 @@ export class PatientService {
     return this.http.get<Patient>(`${this.base}/get/${id}`);
   }
 
+  update(id: number, patient: Patient): Observable<Patient> {
+    return this.http.put<Patient>(`${this.base}/update/${id}`, patient);
+  }
+
+  delete(id: number): Observable<void> {
+    return this.http.delete<void>(`${this.base}/delete/${id}`);
+  }
+
   rechercher(nom: string): Observable<Patient[]> {
     return this.http.get<Patient[]>(`${this.base}/recherche`, { params: { nom } });
   }

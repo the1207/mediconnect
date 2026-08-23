@@ -1,5 +1,10 @@
 package com.Mediconnect.security.mappers;
 
+import java.time.LocalDateTime;
+import java.time.ZoneId;
+
+import org.springframework.stereotype.Service;
+
 import com.Mediconnect.Entities.Medecin;
 import com.Mediconnect.Repositories.MedecinRepository;
 import com.Mediconnect.security.dto.HistoryReponse;
@@ -9,10 +14,6 @@ import com.Mediconnect.security.dto.UserRoleReponse;
 import com.Mediconnect.security.model.History;
 import com.Mediconnect.security.model.Role;
 import com.Mediconnect.security.model.User;
-import org.springframework.stereotype.Service;
-
-import java.time.LocalDateTime;
-import java.time.ZoneId;
 
 @Service
 public class UserMapper {
@@ -29,6 +30,8 @@ public class UserMapper {
         user.setUsername(userDTO.getUsername());
         user.setEnable(userDTO.isEnable());
         user.setRoles(userDTO.getRoles());
+        user.setContact(userDTO.getContact());
+        user.setAddress(userDTO.getAddress());
 
         if (userDTO.getMedecinId() != null) {
             Medecin medecin = medecinRepository.findById(userDTO.getMedecinId())
@@ -47,6 +50,8 @@ public class UserMapper {
         userDTO.setEnable(user.isEnable());
         userDTO.setRoles(user.getRoles());
         userDTO.setMedecinId(user.getMedecin() != null ? user.getMedecin().getId() : null);
+        userDTO.setContact(user.getContact());
+        userDTO.setAddress(user.getAddress());
         return userDTO;
     }
 
@@ -58,6 +63,8 @@ public class UserMapper {
         userRoleReponse.setEnable(user.isEnable());
         userRoleReponse.setRoles(user.getRoles());
         userRoleReponse.setPublicId(user.getPublicId());
+        userRoleReponse.setContact(user.getContact());
+        userRoleReponse.setAddress(user.getAddress());
 
         if (user.getCreatedAt() != null) {
             userRoleReponse.setCreateDate(LocalDateTime.ofInstant(user.getCreatedAt(), ZoneId.systemDefault()));

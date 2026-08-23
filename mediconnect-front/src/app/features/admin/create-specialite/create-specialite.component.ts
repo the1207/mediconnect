@@ -13,12 +13,15 @@ import { Specialite } from '../../../models/mediconnect.models';
     <section class="section-card">
       <div class="section-header">
         <h2>Spécialités</h2>
-        <div class="form-row">
+        <div class="form-grid">
           <input [(ngModel)]="nom" placeholder="Nom de la spécialité" />
-          <button (click)="creer()" [disabled]="!nom || loading()">
-            {{ loading() ? (editingId !== null ? 'Enregistrement...' : 'Création...') : (editingId !== null ? 'Enregistrer' : 'Créer') }}
-          </button>
-          <button *ngIf="editingId !== null" class="secondary" type="button" (click)="cancelEdit()">Annuler</button>
+          <textarea [(ngModel)]="description" rows="3" placeholder="Description de la spécialité"></textarea>
+          <div class="form-actions">
+            <button (click)="creer()" [disabled]="!nom || loading()">
+              {{ loading() ? (editingId !== null ? 'Enregistrement...' : 'Création...') : (editingId !== null ? 'Enregistrer' : 'Créer') }}
+            </button>
+            <button *ngIf="editingId !== null" class="secondary" type="button" (click)="cancelEdit()">Annuler</button>
+          </div>
         </div>
       </div>
 
@@ -42,16 +45,18 @@ import { Specialite } from '../../../models/mediconnect.models';
             <tr>
               <th>#</th>
               <th>Spécialité</th>
+              <th>Description</th>
               <th>Actions</th>
             </tr>
           </thead>
           <tbody>
             <tr *ngIf="!filteredSpecialites().length">
-              <td colspan="3" class="empty-state">Aucune spécialité enregistrée.</td>
+              <td colspan="4" class="empty-state">Aucune spécialité enregistrée.</td>
             </tr>
             <tr *ngFor="let s of filteredSpecialites(); let i = index">
               <td>{{ i + 1 }}</td>
               <td>{{ s.nom }}</td>
+              <td>{{ s.description || '—' }}</td>
               <td>
                 <div class="action-buttons">
                   <app-action-button variant="edit" ariaLabel="Modifier" (action)="edit(s)"></app-action-button>
@@ -68,7 +73,9 @@ import { Specialite } from '../../../models/mediconnect.models';
     .section-card { padding: 24px; background: #fff; border-radius: 16px; box-shadow: 0 16px 44px rgba(15, 23, 42, 0.08); }
     .section-header { display: flex; flex-direction: column; gap: 16px; margin-bottom: 24px; }
     .section-header h2 { margin: 0; font-size: 1.3rem; font-weight: 700; }
-    .form-row { display: grid; gap: 12px; grid-template-columns: 1fr auto; }
+    .form-grid { display: grid; gap: 12px; }
+    .form-actions { display: flex; gap: 12px; align-items: center; }
+    textarea { width: 100%; padding: 12px 14px; border: 1px solid #cbd5e1; border-radius: 12px; font-size: 1rem; resize: vertical; }
     .controls-panel { background:#ffffff; border:1px solid #e2e8f0; border-radius:18px; padding:18px; margin-bottom:18px; box-shadow:0 18px 40px rgba(15,23,42,.06); }
     .alpha-filter { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
     .alpha-filter label { font-weight:600; color:#334155; }
@@ -98,6 +105,7 @@ export class CreateSpecialiteComponent {
   private specialiteService = inject(SpecialiteService);
 
   nom = '';
+  description = '';
   editingId: number | null = null;
   loading = signal(false);
   message = signal('');
@@ -137,11 +145,13 @@ export class CreateSpecialiteComponent {
   edit(specialite: Specialite) {
     this.editingId = specialite.id;
     this.nom = specialite.nom;
+    this.description = specialite.description || '';
   }
 
   cancelEdit() {
     this.editingId = null;
     this.nom = '';
+    this.description = '';
     this.message.set('');
   }
 
@@ -151,9 +161,10 @@ export class CreateSpecialiteComponent {
     this.message.set('');
 
     if (this.editingId !== null) {
-      this.specialiteService.update(this.editingId, this.nom).subscribe({
+      this.specialiteService.update(this.editingId, this.nom, this.description).subscribe({
         next: () => {
           this.nom = '';
+          this.description = '';
           this.editingId = null;
           this.loading.set(false);
           this.message.set('Spécialité modifiée avec succès.');
@@ -169,9 +180,10 @@ export class CreateSpecialiteComponent {
       return;
     }
 
-    this.specialiteService.create(this.nom).subscribe({
+    this.specialiteService.create(this.nom, this.description).subscribe({
       next: () => {
         this.nom = '';
+        this.description = '';
         this.loading.set(false);
         this.message.set('Spécialité créée avec succès.');
         this.messageType.set('success');
